@@ -10,7 +10,8 @@ A quiet instrument panel: silent and out of the way until a build finishes, then
 
 ![The always-on panel: api-tests finishes and tings while deploy-web runs](media/panel.gif)
 
-The always-on panel, pinned above your other windows — live status, build number, and timing. Watch `api-tests` go from running → **Passed** with the *"Ting"* the instant it finishes, while `deploy-web` spins and `release-cut` waits in the queue.
+The always-on panel, pinned above your other windows — live status, build number, and timing. 
+Watch `api-tests` go from running → **Passed** with the *"Ting"* the instant it finishes, while `deploy-web` spins and `release-cut` waits in the queue.
 
 ![Searching a cluster's jobs](media/search.png) &nbsp; ![Settings — opacity, opaque-on-hover, sound](media/settings.png)
 
