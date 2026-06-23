@@ -8,11 +8,11 @@ A quiet instrument panel: silent and out of the way until a build finishes, then
 
 ## Preview
 
-<img src="media/panel.gif" alt="The always-on panel: api-tests finishes and tings while deploy-web runs" width="300" />
+![The always-on panel: api-tests finishes and tings while deploy-web runs](media/panel.gif)
 
 The always-on panel, pinned above your other windows — live status, build number, and timing. Watch `api-tests` go from running → **Passed** with the *"Ting"* the instant it finishes, while `deploy-web` spins and `release-cut` waits in the queue.
 
-<img src="media/search.png" alt="Searching a cluster's jobs" width="270" /> &nbsp; <img src="media/settings.png" alt="Settings — opacity, opaque-on-hover, sound" width="270" />
+![Searching a cluster's jobs](media/search.png) &nbsp; ![Settings — opacity, opaque-on-hover, sound](media/settings.png)
 
 Search is instant (each cluster is indexed once and cached). Settings cover opacity, opaque-on-hover, refresh rate, and the completion sound.
 
