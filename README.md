@@ -4,6 +4,10 @@ A compact macOS **menu-bar app that watches Jenkins jobs and *tings* the moment 
 
 A quiet instrument panel: silent and out of the way until a build finishes, then it tells you — by shape and sound — whether you can relax or need to look.
 
+### ⬇ [Download the latest build (jk-notify.dmg)](https://git.taboolasyndication.com/projects/SREDEV/repos/jk-notifier/raw/dist/jk-notify.dmg?at=refs/heads/main)
+
+A prebuilt, drag-to-Applications disk image lives in the repo at [`dist/jk-notify.dmg`](dist/jk-notify.dmg). It's unsigned, so on first launch **right-click → Open** (see [Install](#install)).
+
 ---
 
 ## Preview
@@ -12,7 +16,9 @@ A quiet instrument panel: silent and out of the way until a build finishes, then
 |:---:|:---:|:---:|
 | ![The always-on panel watching several jobs](media/panel.png) | ![Searching a cluster's jobs](media/search.png) | ![Settings — opacity, hover, sound](media/settings.png) |
 
-The panel stays pinned above your other windows; rows show live status, build number, and timing. Search is instant (the cluster is indexed once and cached). Settings cover opacity, opaque-on-hover, refresh rate, and the completion sound.
+The panel stays pinned above your other windows; rows show live status, build number, and timing. 
+Search is instant (the cluster is indexed once and cached). 
+Settings cover opacity, opaque-on-hover, refresh rate, and the completion sound.
 
 ---
 
@@ -47,7 +53,7 @@ The panel stays pinned above your other windows; rows show live status, build nu
 
 ## Install
 
-1. Open **`jk-notify.dmg`**.
+1. Download and open **[`jk-notify.dmg`](dist/jk-notify.dmg)** (or build it yourself with `./build.sh dmg`).
 2. Drag **jk-notify** into **Applications**.
 3. Launch it. Because the app isn't code-signed/notarized, macOS Gatekeeper will warn on first launch — **right-click the app → Open** (once), or run:
    ```

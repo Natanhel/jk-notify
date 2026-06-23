@@ -1,7 +1,8 @@
 # Build output (reproducible via ./build.sh)
 /build/
 /.build/
-*.dmg
+# Note: the build artifact build/jk-notify.dmg is ignored via /build/ above;
+# a published copy is tracked under dist/ for direct download from the repo.
 
 # Local tooling / editor
 /.claude/
