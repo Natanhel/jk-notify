@@ -12,13 +12,14 @@ A prebuilt, drag-to-Applications disk image lives in the repo at [`dist/jk-notif
 
 ## Preview
 
-| Floating panel | Add / search a job | Settings |
-|:---:|:---:|:---:|
-| ![The always-on panel watching several jobs](media/panel.png) | ![Searching a cluster's jobs](media/search.png) | ![Settings — opacity, hover, sound](media/settings.png) |
+![The always-on panel: api-tests finishes and tings while deploy-web runs](media/panel.gif)
 
-The panel stays pinned above your other windows; rows show live status, build number, and timing. 
-Search is instant (the cluster is indexed once and cached). 
-Settings cover opacity, opaque-on-hover, refresh rate, and the completion sound.
+The always-on panel, pinned above your other windows — live status, build number, and timing. 
+Watch `api-tests` go from running → **Passed** with the *"Ting"* the instant it finishes, while `deploy-web` spins and `release-cut` waits in the queue.
+
+![Searching a cluster's jobs](media/search.png) &nbsp; ![Settings — opacity, opaque-on-hover, sound](media/settings.png)
+
+Search is instant (each cluster is indexed once and cached). Settings cover opacity, opaque-on-hover, refresh rate, and the completion sound.
 
 ---
 
