@@ -63,7 +63,7 @@ It runs as a menu-bar item (no Dock icon). Click the menu-bar icon for the dropd
 
 ## Usage
 
-- **Menu-bar icon** reflects the worst current state (running / failed / can't-reach / all-good).
+- **Menu-bar icon** — a solid bell with a small status dot: **red** = a job failed · **amber** = can't reach Jenkins · **blue** = a job is running · **green** = all good · no dot = nothing watched. One failing job tints the dot, never the whole icon.
 - **Add a job**: panel `＋` or menu **Add job… (⌘N)** → pick a cluster, type to search, pick a job.
 - **Always On**: the pin button (or the menu toggle) floats the panel above all apps.
 - **Expand a row** to see the console-log tail and an "Open in Jenkins" link.
