@@ -1,0 +1,11 @@
+# Build output (reproducible via ./build.sh)
+/build/
+/.build/
+*.dmg
+
+# Local tooling / editor
+/.claude/
+.DS_Store
+.swiftpm/
+DerivedData/
+*.xcodeproj

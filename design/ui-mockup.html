@@ -1,0 +1,528 @@
+<title>jk-notify — UI design board</title>
+<style>
+  :root{
+    --ground:#0C0D11; --ground-2:#14151B; --card:#101218;
+    --panel:#1C1D23; --panel-2:#16171C;
+    --hair:rgba(255,255,255,.08); --hair-2:rgba(255,255,255,.05);
+    --text:#ECEDF1; --text-2:#9A9CA6; --text-3:#6A6C76;
+    --accent:#7D8CFF; --accent-dim:rgba(125,140,255,.16); --accent-line:rgba(125,140,255,.5);
+    --st-queued:#98989D; --st-running:#0A84FF; --st-success:#30D158;
+    --st-fail:#FF453A; --st-unstable:#FFD60A; --st-error:#FF9F0A;
+    --mono:ui-monospace,"SF Mono","SFMono-Regular",Menlo,Consolas,monospace;
+    --sans:-apple-system,"SF Pro Text","SF Pro",system-ui,"Segoe UI",sans-serif;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--ground);
+    background-image:
+      radial-gradient(900px 520px at 50% -8%, rgba(125,140,255,.10), transparent 60%),
+      radial-gradient(700px 400px at 50% 0%, rgba(40,44,70,.35), transparent 55%);
+    color:var(--text); font-family:var(--sans);
+    -webkit-font-smoothing:antialiased; line-height:1.45;
+  }
+  .board{max-width:1180px; margin:0 auto; padding:46px 28px 64px;}
+
+  /* ---- shared spec voice ---- */
+  .eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--text-3);}
+  .plate-no{font-family:var(--mono); font-size:12px; color:var(--accent); letter-spacing:.08em;}
+  .plate-head{display:flex; align-items:baseline; gap:14px; margin:0 0 18px;}
+  .plate-title{font-family:var(--mono); font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:var(--text-2); margin:0;}
+
+  /* ---- masthead ---- */
+  .mast{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:28px; margin-bottom:14px;}
+  .wordmark{font-family:var(--mono); font-size:34px; font-weight:600; letter-spacing:-.01em; margin:0; line-height:1;}
+  .wordmark .jk{color:var(--accent);}
+  .wordmark .cur{color:var(--accent); animation:blink 1.1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .thesis{font-family:var(--mono); font-size:12.5px; color:var(--text-2); letter-spacing:.04em; margin:14px 0 0;}
+  .thesis b{color:var(--text); font-weight:600;}
+
+  /* menu bar aggregation strip */
+  .aggwrap{display:flex; flex-direction:column; gap:8px; min-width:300px;}
+  .agg-label{font-family:var(--mono); font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--text-3);}
+  .menubar{display:flex; gap:0; background:linear-gradient(#26272d,#1c1d22); border:1px solid var(--hair); border-radius:9px; overflow:hidden;}
+  .mb-tile{flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:9px 8px 8px; border-right:1px solid var(--hair-2);}
+  .mb-tile:last-child{border-right:0;}
+  .mb-ico{position:relative; width:18px; height:18px; color:var(--text-2);}
+  .mb-ico.run{color:var(--text);}
+  .mb-ico.fail{color:var(--st-fail);}
+  .mb-ico.err{color:var(--st-error);}
+  .mb-badge{position:absolute; top:-5px; right:-7px; min-width:13px; height:13px; padding:0 3px; border-radius:7px; background:var(--st-fail); color:#fff; font-family:var(--mono); font-size:9px; line-height:13px; text-align:center; font-weight:600;}
+  .mb-cap{font-family:var(--mono); font-size:9.5px; letter-spacing:.04em; color:var(--text-3); text-align:center;}
+
+  svg.ico{width:100%; height:100%; display:block;}
+
+  /* ---- plate hero layout ---- */
+  .hero{display:grid; grid-template-columns:minmax(300px,360px) 1fr; gap:40px; align-items:start; margin-top:30px;}
+  .surface-scroll{overflow-x:auto;}
+
+  /* ===== the floating panel ===== */
+  .panel{
+    width:340px; border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(40,41,49,.86),rgba(22,23,28,.92));
+    backdrop-filter:blur(28px) saturate(140%); -webkit-backdrop-filter:blur(28px) saturate(140%);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 0 0 1px rgba(0,0,0,.5), 0 30px 70px -20px rgba(0,0,0,.8), 0 0 90px -30px rgba(125,140,255,.55);
+    overflow:hidden;
+  }
+  .ptitle{display:flex; align-items:center; gap:9px; height:30px; padding:0 12px; border-bottom:1px solid var(--hair); background:rgba(255,255,255,.02);}
+  .ptitle .glyph{width:14px; height:14px; color:var(--accent);}
+  .ptitle .name{font-size:12.5px; font-weight:600; letter-spacing:.01em; color:var(--text);}
+  .ptitle .sp{flex:1;}
+  .tbtn{width:20px; height:20px; color:var(--text-2); border-radius:5px; display:grid; place-items:center;}
+  .tbtn svg{width:14px; height:14px;}
+  .tbtn.on{color:var(--accent); background:var(--accent-dim);}
+
+  .rows{display:flex; flex-direction:column;}
+  .row{position:relative; display:grid; grid-template-columns:18px 1fr; gap:10px; padding:9px 13px 11px; border-bottom:1px solid var(--hair-2);}
+  .row:last-child{border-bottom:0;}
+  .row.bad::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--rowc);}
+  .row .ico-wrap{width:18px; height:18px; margin-top:1px; color:var(--rowc);}
+  .l1{display:flex; align-items:center; gap:7px;}
+  .jname{font-size:15px; font-weight:600; letter-spacing:-.01em; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .openlink{margin-left:auto; width:15px; height:15px; color:var(--text-3); flex:none;}
+  .l2{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:1px;}
+  .meta{font-size:12px; color:var(--text-2); font-variant-numeric:tabular-nums;}
+  .meta .ctx{color:var(--text-3);}
+  .timing{font-family:var(--mono); font-size:11px; color:var(--text-2); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .resultchip{font-family:var(--mono); font-size:11px; font-weight:600; letter-spacing:.04em;}
+  .bar{height:3px; border-radius:2px; background:rgba(255,255,255,.10); margin-top:8px; overflow:hidden;}
+  .bar-fill{height:100%; border-radius:2px; background:var(--rowc); width:100%;}
+  .step{font-family:var(--mono); font-size:11px; color:var(--text-2); margin-top:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .step .blink{color:var(--st-running);}
+
+  /* barber-pole for queued / overrun */
+  .pole{background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.16) 0 7px, rgba(255,255,255,.05) 7px 14px); background-size:200% 100%; animation:pole 1.1s linear infinite; width:100% !important;}
+  @keyframes pole{to{background-position:-28px 0;}}
+
+  .stale{opacity:.66;}
+  .stale .bar{border:1px dashed rgba(255,159,10,.45); background:transparent; height:5px;}
+
+  /* spinning loop icon */
+  .spin{transform-origin:50% 50%; animation:spin 1.2s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  /* === the Ting completion moment === */
+  #ting{ --rowc:var(--st-running); }
+  #ting .ico-run{opacity:1; transition:opacity .4s;}
+  #ting .ico-ok{opacity:0; position:absolute; inset:0; transition:opacity .4s;}
+  #ting .t-run{opacity:1; transition:opacity .35s;}
+  #ting .t-done{opacity:0; position:absolute; right:0; transition:opacity .35s;}
+  #ting .step-run{opacity:1; transition:opacity .35s;}
+  #ting .step-done{opacity:0; position:absolute; left:0; transition:opacity .35s;}
+  #ting .bar-fill{width:94%; transition:width 1.05s cubic-bezier(.2,.8,.2,1), background .5s;}
+  #ting .ring{position:absolute; left:13px; top:9px; width:18px; height:18px; border-radius:50%; border:1.5px solid var(--accent); opacity:0;}
+  #ting .ting-chip{position:absolute; right:13px; top:8px; font-family:var(--mono); font-size:10px; font-weight:600; letter-spacing:.08em; color:var(--accent); opacity:0; pointer-events:none;}
+  #ting.done{ --rowc:var(--st-success); }
+  #ting.done .ico-run{opacity:0;}
+  #ting.done .ico-ok{opacity:1;}
+  #ting.done .t-run{opacity:0;}
+  #ting.done .t-done{opacity:1;}
+  #ting.done .step-run{opacity:0;}
+  #ting.done .step-done{opacity:1;}
+  #ting.done .bar-fill{width:100%; background:var(--st-success);}
+  #ting.done .ring{animation:ring 950ms ease-out;}
+  #ting.done .ting-chip{animation:ting 1700ms ease both;}
+  @keyframes ring{0%{opacity:.9; transform:scale(1);}100%{opacity:0; transform:scale(2.4);}}
+  @keyframes ting{0%{opacity:0; transform:translateY(3px);}18%{opacity:1; transform:translateY(0);}72%{opacity:1;}100%{opacity:0;}}
+
+  /* ---- annotation rail ---- */
+  .rail{font-family:var(--mono); font-size:12px; color:var(--text-2); line-height:1.7;}
+  .rail h4{font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--text-3); margin:0 0 12px; font-weight:500;}
+  .rail ul{list-style:none; margin:0 0 22px; padding:0;}
+  .rail li{position:relative; padding-left:18px; margin-bottom:7px;}
+  .rail li::before{content:"—"; position:absolute; left:0; color:var(--accent); opacity:.7;}
+  .rail b{color:var(--text); font-weight:600;}
+  .rail code{color:var(--accent); background:var(--accent-dim); padding:1px 5px; border-radius:4px; font-size:11px;}
+
+  /* ---- plates grid ---- */
+  .plates{display:flex; flex-wrap:wrap; gap:28px; margin-top:64px;}
+  .plate{flex:1 1 300px; min-width:0;}
+  .plate.wide{flex:1 1 380px;}
+
+  /* menu dropdown */
+  .menu{width:300px; border-radius:10px; background:linear-gradient(180deg,rgba(42,43,51,.92),rgba(26,27,32,.95)); backdrop-filter:blur(28px) saturate(140%); -webkit-backdrop-filter:blur(28px) saturate(140%); border:1px solid rgba(255,255,255,.10); box-shadow:0 24px 60px -22px rgba(0,0,0,.8); overflow:hidden; font-size:13px;}
+  .m-head{display:flex; align-items:center; gap:9px; height:44px; padding:0 14px;}
+  .m-dot{width:10px; height:10px; border-radius:50%; flex:none; box-shadow:0 0 0 3px rgba(255,69,58,.16);}
+  .m-summary{font-size:13px; font-weight:600; color:var(--text); letter-spacing:-.005em;}
+  .m-row{display:flex; align-items:center; gap:10px; height:28px; padding:0 14px; color:var(--text);}
+  .m-row.toggle{justify-content:space-between;}
+  .m-row.item{height:26px; color:var(--text-2);}
+  .m-row.item .mi-ic{width:13px; height:13px; flex:none;}
+  .m-row.item .mi-name{color:var(--text); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .m-row.item .mi-st{margin-left:auto; font-family:var(--mono); font-size:11px; color:var(--text-3); font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .m-row.action{height:24px; color:var(--text-2); font-size:13px; justify-content:space-between;}
+  .m-row.action .kbd{font-family:var(--mono); font-size:11px; color:var(--text-3);}
+  .m-row.action.quit{color:#FF6961;}
+  .m-div{height:1px; background:var(--hair); margin:6px 0;}
+  .m-showall{font-size:12px; color:var(--accent); padding:2px 14px 4px;}
+  .sw{width:34px; height:20px; border-radius:11px; background:var(--accent); position:relative; flex:none;}
+  .sw::after{content:""; position:absolute; top:2px; right:2px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.4);}
+  .sw.off{background:rgba(255,255,255,.18);}
+  .sw.off::after{left:2px; right:auto;}
+
+  /* console / expanded */
+  .expanded{width:340px; border-radius:var(--radius); background:var(--panel); border:1px solid rgba(255,255,255,.10); box-shadow:0 24px 60px -24px rgba(0,0,0,.8); overflow:hidden;}
+  .ex-head{padding:11px 14px 12px; border-bottom:1px solid var(--hair);}
+  .ex-l1{display:flex; align-items:center; gap:8px;}
+  .ex-l1 .ico-wrap{width:17px;height:17px;color:var(--st-running);}
+  .ex-l1 .jname{font-size:15px;}
+  .ex-prog{display:flex; align-items:baseline; justify-content:space-between; margin-top:9px;}
+  .ex-pct{font-family:var(--mono); font-size:12px; color:var(--st-running); font-weight:600;}
+  .ex-eta{font-family:var(--mono); font-size:11px; color:var(--text-2);}
+  .console{background:#0A0B0E; padding:11px 13px; font-family:var(--mono); font-size:11px; line-height:1.55; color:#C9CCD6; max-height:230px; overflow:auto; white-space:pre-wrap; word-break:break-word;}
+  .console .c{color:var(--text-3);}
+  .console .ok{color:var(--st-success);}
+  .console .cur{color:var(--text); background:rgba(10,132,255,.14); display:block; margin:0 -13px; padding:1px 13px;}
+  .ex-foot{display:flex; align-items:center; gap:7px; padding:9px 14px; border-top:1px solid var(--hair); color:var(--accent); font-size:12.5px;}
+  .ex-foot svg{width:13px; height:13px;}
+
+  /* add sheet */
+  .sheet{width:300px; border-radius:var(--radius); background:var(--panel); border:1px solid rgba(255,255,255,.10); box-shadow:0 24px 60px -24px rgba(0,0,0,.8); overflow:hidden;}
+  .sh-head{display:flex; align-items:center; gap:8px; padding:11px 14px; border-bottom:1px solid var(--hair); font-size:13px; font-weight:600;}
+  .sh-head svg{width:14px; height:14px; color:var(--accent);}
+  .sh-body{padding:12px 14px 14px;}
+  .field-label{font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-3); margin-bottom:6px;}
+  .popup{display:flex; align-items:center; justify-content:space-between; height:30px; padding:0 11px; border-radius:7px; background:rgba(255,255,255,.06); border:1px solid var(--hair); font-size:13px; margin-bottom:13px;}
+  .popup .chev{color:var(--text-3); font-size:11px;}
+  .searchbox{display:flex; align-items:center; gap:8px; height:32px; padding:0 11px; border-radius:7px; background:rgba(255,255,255,.06); border:1px solid var(--accent-line); box-shadow:0 0 0 3px var(--accent-dim); margin-bottom:12px;}
+  .searchbox svg{width:14px; height:14px; color:var(--text-3); flex:none;}
+  .searchbox .q{font-size:13px; color:var(--text);}
+  .searchbox .caret{width:1px; height:15px; background:var(--accent); animation:blink 1.1s steps(1) infinite;}
+  .results{display:flex; flex-direction:column;}
+  .res{display:flex; align-items:center; gap:9px; padding:7px 4px; border-bottom:1px solid var(--hair-2);}
+  .res:last-child{border-bottom:0;}
+  .res.sel{background:var(--accent-dim); margin:0 -8px; padding-left:12px; padding-right:12px; border-radius:6px;}
+  .res .rname{font-size:13px; color:var(--text);}
+  .res .rname .path{color:var(--text-3);}
+  .res .rlast{margin-left:auto; display:flex; align-items:center; gap:5px; font-family:var(--mono); font-size:11px; color:var(--text-3);}
+  .res .rlast svg{width:12px; height:12px;}
+  .sh-hint{font-family:var(--mono); font-size:10.5px; color:var(--text-3); margin-top:12px; letter-spacing:.02em;}
+  .sh-hint code{color:var(--accent);}
+
+  /* ---- key / legend ---- */
+  .key{margin-top:64px; background:var(--card); border:1px solid var(--hair); border-radius:16px; padding:30px 30px 26px;}
+  .key-grid{display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:38px;}
+  .key h4{font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--text-3); margin:0 0 16px; font-weight:500;}
+  .st-tbl{display:flex; flex-direction:column; gap:11px;}
+  .st-line{display:grid; grid-template-columns:20px 84px 1fr auto; gap:11px; align-items:center; font-size:12.5px;}
+  .st-line .si{width:18px; height:18px;}
+  .st-line .sn{font-weight:600; color:var(--text);}
+  .st-line .sd{color:var(--text-2); font-size:12px;}
+  .st-line .sx{font-family:var(--mono); font-size:10.5px; color:var(--text-3); justify-self:end; white-space:nowrap;}
+  .spec-list{font-family:var(--mono); font-size:11.5px; color:var(--text-2); line-height:1.95; margin:0; padding:0; list-style:none;}
+  .spec-list li b{color:var(--text); font-weight:600;}
+  .spec-list .v{color:var(--accent);}
+
+  .foot{margin-top:40px; padding-top:22px; border-top:1px solid var(--hair); display:flex; flex-wrap:wrap; gap:22px; justify-content:space-between; align-items:baseline;}
+  .northstar{font-family:var(--mono); font-size:12px; color:var(--text-2); max-width:560px; line-height:1.7;}
+  .northstar b{color:var(--accent); font-weight:500;}
+  .maps{font-family:var(--mono); font-size:10.5px; color:var(--text-3); text-align:right; line-height:1.8;}
+  .maps code{color:var(--text-2);}
+
+  @media (max-width:880px){
+    .hero{grid-template-columns:1fr;}
+    .key-grid{grid-template-columns:1fr; gap:30px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .spin,.pole,.cur,.caret,.wordmark .cur{animation:none !important;}
+    #ting .bar-fill{transition:none;}
+  }
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+</style>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-run" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-3.97" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M13.6 2.4l.3 3-3-.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="currentColor"/><path d="M4.7 8.2l2.1 2.1 4.4-4.6" fill="none" stroke="#0C0D11" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-fail" viewBox="0 0 16 16"><path d="M5.2 1h5.6L15 5.2v5.6L10.8 15H5.2L1 10.8V5.2z" fill="currentColor"/><path d="M6 6l4 4M10 6l-4 4" stroke="#0C0D11" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="ic-warn" viewBox="0 0 16 16"><path d="M8 1.4l6.6 12.2H1.4z" fill="currentColor"/><path d="M8 6.2v3.4" stroke="#0C0D11" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1" fill="#0C0D11"/></symbol>
+    <symbol id="ic-err" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.6 2.2"/><path d="M8.8 4.2L5 8.6h2.4L7 11.8 11 7H8.4z" fill="currentColor"/></symbol>
+    <symbol id="ic-queue" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.4V8l2.6 1.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 16 16"><path d="M3 8.4l3 3 7-7.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-bell" viewBox="0 0 16 16"><path d="M8 1.6a3.6 3.6 0 0 0-3.6 3.6c0 3.4-1.2 4.6-1.2 4.6h9.6s-1.2-1.2-1.2-4.6A3.6 3.6 0 0 0 8 1.6z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M6.6 12.2a1.5 1.5 0 0 0 2.8 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v6M5 8h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="ic-pin" viewBox="0 0 16 16"><path d="M8 2v8M5 5l3-3 3 3M3.5 13.5h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-link" viewBox="0 0 16 16"><path d="M6 3.5H3.5v9h9V10M9.5 3.5H13v3.5M12.6 3.9L7.2 9.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.4 10.4l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="board">
+
+  <!-- ===== MASTHEAD ===== -->
+  <header class="mast">
+    <div>
+      <p class="eyebrow">macOS menu-bar utility · design board</p>
+      <h1 class="wordmark"><span class="jk">jk</span>-notify<span class="cur"> ▍</span></h1>
+      <p class="thesis">Watches your Jenkins jobs. <b>Tings</b> the moment they finish — and tells you, by shape and sound, whether you can relax or need to look.</p>
+    </div>
+    <div class="aggwrap">
+      <span class="agg-label">menu-bar icon · worst-state cascade</span>
+      <div class="menubar" role="img" aria-label="Menu bar icon states from idle to error">
+        <div class="mb-tile"><span class="mb-ico"><svg class="ico"><use href="#ic-check"/></svg></span><span class="mb-cap">idle</span></div>
+        <div class="mb-tile"><span class="mb-ico run"><svg class="ico spin"><use href="#ic-run"/></svg></span><span class="mb-cap">3 running</span></div>
+        <div class="mb-tile"><span class="mb-ico fail"><svg class="ico"><use href="#ic-fail"/></svg><span class="mb-badge">1</span></span><span class="mb-cap">1 failed</span></div>
+        <div class="mb-tile"><span class="mb-ico err"><svg class="ico"><use href="#ic-err"/></svg></span><span class="mb-cap">can't reach</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== PLATE 01 — THE PANEL ===== -->
+  <section class="hero">
+    <div>
+      <div class="plate-head"><span class="plate-no">01</span><h2 class="plate-title">The “Always On” panel</h2></div>
+      <div class="surface-scroll">
+      <div class="panel" role="group" aria-label="jk-notify floating panel">
+        <div class="ptitle">
+          <span class="glyph"><svg class="ico"><use href="#ic-bell"/></svg></span>
+          <span class="name">jk-notify</span>
+          <span class="sp"></span>
+          <span class="tbtn" title="Add job"><svg><use href="#ic-plus"/></svg></span>
+          <span class="tbtn on" title="Always On"><svg><use href="#ic-pin"/></svg></span>
+        </div>
+        <div class="rows">
+
+          <!-- ERROR -->
+          <div class="row bad stale" style="--rowc:var(--st-error)">
+            <span class="ico-wrap"><svg class="ico"><use href="#ic-err"/></svg></span>
+            <div>
+              <div class="l1"><span class="jname">infra-plan</span><span class="openlink"><svg class="ico"><use href="#ic-link"/></svg></span></div>
+              <div class="l2"><span class="meta"><span class="ctx">odalite</span> · build —</span><span class="timing">updated 41s ago</span></div>
+              <div class="bar"></div>
+              <div class="step" style="color:var(--st-error)">Can’t reach odalite · retrying in 8s</div>
+            </div>
+          </div>
+
+          <!-- FAILURE -->
+          <div class="row bad" style="--rowc:var(--st-fail)">
+            <span class="ico-wrap"><svg class="ico"><use href="#ic-fail"/></svg></span>
+            <div>
+              <div class="l1"><span class="jname">nightly-e2e</span><span class="openlink"><svg class="ico"><use href="#ic-link"/></svg></span></div>
+              <div class="l2"><span class="meta"><span class="ctx">prodit-dev</span> · #88</span><span class="resultchip" style="color:var(--st-fail)">FAILED · 12m03s</span></div>
+              <div class="bar"><span class="bar-fill"></span></div>
+              <div class="step">checkout → build → <b style="color:var(--st-fail)">test (exit 1)</b></div>
+            </div>
+          </div>
+
+          <!-- UNSTABLE -->
+          <div class="row bad" style="--rowc:var(--st-unstable)">
+            <span class="ico-wrap"><svg class="ico"><use href="#ic-warn"/></svg></span>
+            <div>
+              <div class="l1"><span class="jname">contract-lint</span><span class="openlink"><svg class="ico"><use href="#ic-link"/></svg></span></div>
+              <div class="l2"><span class="meta"><span class="ctx">jenkins-dba</span> · #1207</span><span class="resultchip" style="color:var(--st-unstable)">UNSTABLE · 3 flaky</span></div>
+              <div class="bar"><span class="bar-fill"></span></div>
+              <div class="step">38 passed · 3 flaky · 0 failed</div>
+            </div>
+          </div>
+
+          <!-- RUNNING -->
+          <div class="row" style="--rowc:var(--st-running)">
+            <span class="ico-wrap"><svg class="ico spin"><use href="#ic-run"/></svg></span>
+            <div>
+              <div class="l1"><span class="jname">deploy-web</span><span class="openlink"><svg class="ico"><use href="#ic-link"/></svg></span></div>
+              <div class="l2"><span class="meta"><span class="ctx">prodit-dev</span> · #412</span><span class="timing">3m12s / ~4m</span></div>
+              <div class="bar"><span class="bar-fill" style="width:78%"></span></div>
+              <div class="step"><span class="blink">▸</span> Pushing image to registry…</div>
+            </div>
+          </div>
+
+          <!-- SUCCESS (the Ting moment) -->
+          <div class="row" id="ting" style="--rowc:var(--st-running)">
+            <span class="ico-wrap" style="position:relative">
+              <span class="ico-run" style="position:absolute;inset:0"><svg class="ico"><use href="#ic-run"/></svg></span>
+              <span class="ico-ok"><svg class="ico"><use href="#ic-ok"/></svg></span>
+            </span>
+            <span class="ring" aria-hidden="true"></span>
+            <span class="ting-chip" aria-hidden="true">♪ Ting</span>
+            <div>
+              <div class="l1"><span class="jname">api-tests</span><span class="openlink"><svg class="ico"><use href="#ic-link"/></svg></span></div>
+              <div class="l2">
+                <span class="meta"><span class="ctx">prodit-dev</span> · #903</span>
+                <span style="position:relative;display:inline-flex;justify-content:flex-end;min-width:96px">
+                  <span class="timing t-run">2m01s / ~2m</span>
+                  <span class="resultchip t-done" style="color:var(--st-success)">✓ Passed · 2m04s</span>
+                </span>
+              </div>
+              <div class="bar"><span class="bar-fill"></span></div>
+              <div class="step" style="position:relative">
+                <span class="step-run">Verifying artifacts…</span>
+                <span class="step-done">All 214 tests passed</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- QUEUED -->
+          <div class="row" style="--rowc:var(--st-queued)">
+            <span class="ico-wrap"><svg class="ico"><use href="#ic-queue"/></svg></span>
+            <div>
+              <div class="l1"><span class="jname">release-cut</span></div>
+              <div class="l2"><span class="meta"><span class="ctx">prodit-dev</span> · queued</span><span class="timing">in queue</span></div>
+              <div class="bar"><span class="bar-fill pole"></span></div>
+              <div class="step">Waiting for an available executor</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <aside class="rail">
+      <h4>Window &amp; behavior</h4>
+      <ul>
+        <li><b>NSPanel</b>, <code>.hudWindow</code> material, <code>.nonactivatingPanel</code> — clicking it never steals focus from your editor.</li>
+        <li>Default <b>340 × 420 pt</b>; floats above all apps (<code>level = .floating</code>) only while <b>Always On</b> is lit.</li>
+        <li>Top-right by default, 16 pt inset; remembers its last spot.</li>
+        <li>Polling continues with the window closed — closing ≠ stop watching.</li>
+      </ul>
+      <h4>Reading a row (56 pt)</h4>
+      <ul>
+        <li>Shape carries state before color does — <b>octagon</b> = failed, <b>triangle</b> = unstable, <b>bolt</b> = can’t reach.</li>
+        <li>Rows auto-sort by urgency: <b>errors → failures → running → finished</b>.</li>
+        <li>A finished-good row collapses into “✓ N succeeded” after 60 s.</li>
+        <li>ETA shows a <code>~</code> because Jenkins estimates overshoot; past estimate the bar goes barber-pole, never freezes at 99%.</li>
+        <li>A stale row (no fresh data &gt; 30 s) dims with a dashed bar instead of lying with old numbers.</li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- ===== PLATES 02 / 03 / 04 ===== -->
+  <section class="plates">
+
+    <!-- MENU DROPDOWN -->
+    <div class="plate">
+      <div class="plate-head"><span class="plate-no">02</span><h2 class="plate-title">Menu-bar dropdown</h2></div>
+      <div class="surface-scroll">
+      <div class="menu" role="menu" aria-label="jk-notify menu">
+        <div class="m-head">
+          <span class="m-dot" style="background:var(--st-fail)"></span>
+          <span class="m-summary">3 running · 1 failed · 1 error</span>
+        </div>
+        <div class="m-row toggle"><span>Always On</span><span class="sw" role="switch" aria-checked="true"></span></div>
+        <div class="m-div"></div>
+        <div class="m-row item"><span class="mi-ic" style="color:var(--st-running)"><svg class="ico"><use href="#ic-run"/></svg></span><span class="mi-name">deploy-web</span><span class="mi-st">#412 · 78%</span></div>
+        <div class="m-row item"><span class="mi-ic" style="color:var(--st-success)"><svg class="ico"><use href="#ic-ok"/></svg></span><span class="mi-name">api-tests</span><span class="mi-st">✓ 2m</span></div>
+        <div class="m-row item"><span class="mi-ic" style="color:var(--st-fail)"><svg class="ico"><use href="#ic-fail"/></svg></span><span class="mi-name">nightly-e2e</span><span class="mi-st">FAILED</span></div>
+        <div class="m-row item"><span class="mi-ic" style="color:var(--st-unstable)"><svg class="ico"><use href="#ic-warn"/></svg></span><span class="mi-name">contract-lint</span><span class="mi-st">UNSTABLE</span></div>
+        <div class="m-row item"><span class="mi-ic" style="color:var(--st-error)"><svg class="ico"><use href="#ic-err"/></svg></span><span class="mi-name">infra-plan</span><span class="mi-st">can’t reach</span></div>
+        <div class="m-showall">Show all 6 in panel</div>
+        <div class="m-div"></div>
+        <div class="m-row action"><span>Add job…</span><span class="kbd">⌘N</span></div>
+        <div class="m-row action"><span>Settings…</span><span class="kbd">⌘,</span></div>
+        <div class="m-row action quit"><span>Quit jk-notify</span><span class="kbd">⌘Q</span></div>
+      </div>
+      </div>
+    </div>
+
+    <!-- EXPANDED / STEP VIEW -->
+    <div class="plate wide">
+      <div class="plate-head"><span class="plate-no">03</span><h2 class="plate-title">Step view (row expanded)</h2></div>
+      <div class="surface-scroll">
+      <div class="expanded">
+        <div class="ex-head">
+          <div class="ex-l1"><span class="ico-wrap"><svg class="ico spin"><use href="#ic-run"/></svg></span><span class="jname">deploy-web</span><span class="openlink" style="margin-left:auto"><svg class="ico"><use href="#ic-link"/></svg></span></div>
+          <div class="ex-prog"><span class="ex-pct">78%</span><span class="ex-eta">3m12s elapsed · ~48s left</span></div>
+          <div class="bar" style="margin-top:7px"><span class="bar-fill" style="width:78%;background:var(--st-running)"></span></div>
+        </div>
+        <div class="console" tabindex="0" aria-label="console tail"><span class="c">Step 14/19 : RUN yarn build</span>
+yarn build v1.22.19
+<span class="ok">✔ compiled successfully in 38.2s</span>
+<span class="c">Step 17/19 : COPY --from=build /app/dist ./dist</span>
+<span class="c">Step 19/19 : CMD ["node","server.js"]</span>
+Successfully tagged registry.taboola/deploy-web:412
++ docker push registry.taboola/deploy-web:412
+The push refers to repository [deploy-web]
+<span class="c">b4f9a2: Pushed</span>
+<span class="cur">7a21c8: Pushing  [=============&gt;     ] 142MB/198MB</span></div>
+        <div class="ex-foot"><svg><use href="#ic-link"/></svg><span>Open #412 in Jenkins</span></div>
+      </div>
+      </div>
+    </div>
+
+    <!-- ADD JOB -->
+    <div class="plate">
+      <div class="plate-head"><span class="plate-no">04</span><h2 class="plate-title">Add a job</h2></div>
+      <div class="surface-scroll">
+      <div class="sheet">
+        <div class="sh-head"><svg><use href="#ic-plus"/></svg><span>Add a job to watch</span></div>
+        <div class="sh-body">
+          <div class="field-label">Cluster</div>
+          <div class="popup"><span>prodit-dev</span><span class="chev">▾</span></div>
+          <div class="field-label">Find a job</div>
+          <div class="searchbox"><svg><use href="#ic-search"/></svg><span class="q">deploy</span><span class="caret"></span></div>
+          <div class="results">
+            <div class="res sel"><span class="rname">deploy-web</span><span class="rlast"><svg style="color:var(--st-success)"><use href="#ic-ok"/></svg>#412</span></div>
+            <div class="res"><span class="rname">deploy-api</span><span class="rlast"><svg style="color:var(--st-success)"><use href="#ic-ok"/></svg>#77</span></div>
+            <div class="res"><span class="rname">deploy-mobile</span><span class="rlast"><svg style="color:var(--st-fail)"><use href="#ic-fail"/></svg>#21</span></div>
+            <div class="res"><span class="rname"><span class="path">data/</span>deploy-etl</span><span class="rlast"><svg style="color:var(--text-3)"><use href="#ic-queue"/></svg>—</span></div>
+          </div>
+          <div class="sh-hint">Searches via <code>jk search --job-glob "*deploy*"</code> on the active cluster.</div>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== KEY ===== -->
+  <section class="key">
+    <div class="plate-head"><span class="plate-no">KEY</span><h2 class="plate-title">States · type · sizing</h2></div>
+    <div class="key-grid">
+
+      <div>
+        <h4>Build states — shape first, never color-only</h4>
+        <div class="st-tbl">
+          <div class="st-line"><span class="si" style="color:var(--st-queued)"><svg class="ico"><use href="#ic-queue"/></svg></span><span class="sn">Queued</span><span class="sd">clock · waiting</span><span class="sx">#98989D · silent</span></div>
+          <div class="st-line"><span class="si" style="color:var(--st-running)"><svg class="ico"><use href="#ic-run"/></svg></span><span class="sn">Running</span><span class="sd">loop · live progress</span><span class="sx">#0A84FF · silent</span></div>
+          <div class="st-line"><span class="si" style="color:var(--st-success)"><svg class="ico"><use href="#ic-ok"/></svg></span><span class="sn">Success</span><span class="sd">check · done</span><span class="sx">#30D158 · Ting ♪</span></div>
+          <div class="st-line"><span class="si" style="color:var(--st-fail)"><svg class="ico"><use href="#ic-fail"/></svg></span><span class="sn">Failure</span><span class="sd">octagon · stop</span><span class="sx">#FF453A · low tone</span></div>
+          <div class="st-line"><span class="si" style="color:var(--st-unstable)"><svg class="ico"><use href="#ic-warn"/></svg></span><span class="sn">Unstable</span><span class="sd">triangle · caution</span><span class="sx">#FFD60A · low tone</span></div>
+          <div class="st-line"><span class="si" style="color:var(--st-error)"><svg class="ico"><use href="#ic-err"/></svg></span><span class="sn">Error</span><span class="sd">bolt · can’t reach</span><span class="sx">#FF9F0A · low tone</span></div>
+        </div>
+      </div>
+
+      <div>
+        <h4>Type scale</h4>
+        <ul class="spec-list">
+          <li><b>Job name</b> — <span class="v">15 / Semibold</span> SF Pro</li>
+          <li><b>Metadata</b> — <span class="v">12 / Regular</span> secondary</li>
+          <li><b>Timing · result</b> — <span class="v">11</span> SF Mono</li>
+          <li><b>Current step</b> — <span class="v">11 / Regular</span></li>
+          <li><b>Console</b> — <span class="v">11</span> SF Mono</li>
+          <li><b>Menu summary</b> — <span class="v">13 / Semibold</span></li>
+          <li><b>Spec labels</b> — SF Mono, tracked</li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Sizing &amp; sound</h4>
+        <ul class="spec-list">
+          <li><b>Panel</b> — <span class="v">340×420</span> (min 300×200, max 400×640)</li>
+          <li><b>Row</b> — <span class="v">56</span> collapsed · <span class="v">~220</span> expanded</li>
+          <li><b>Menu</b> — <span class="v">300</span> wide</li>
+          <li><b>Margins</b> — 12 h · 8 v rhythm</li>
+          <li><b>Ting</b> on success only; lower tone on bad states</li>
+          <li>Coalesce finishes within <span class="v">2s</span> into one sound</li>
+          <li>Per-job mute · quiet hours</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="foot">
+      <p class="northstar">North star — <b>a quiet instrument panel:</b> silent and out of the way until a build finishes, then it tells you in under a second, by shape and sound, whether you can relax or need to look.</p>
+      <p class="maps">maps to SwiftUI<br><code>MenuBarExtra</code> + <code>NSPanel(.hudWindow)</code><br>state colors → <code>NSColor</code> system semantics</p>
+    </div>
+  </section>
+</div>
+
+<script>
+  (function () {
+    var row = document.getElementById('ting');
+    if (!row) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { row.classList.add('done'); return; }
+    window.setTimeout(function () { row.classList.add('done'); }, 1400);
+  })();
+</script>
