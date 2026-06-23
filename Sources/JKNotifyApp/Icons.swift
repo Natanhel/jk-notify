@@ -4,7 +4,7 @@ import SwiftUI
 /// the exact mock shapes — not SF Symbols. Drawn with Canvas; tinted via `color`,
 /// with knock-out details (check/x/!) in `knockout` to read as holes on the dark HUD.
 enum JKIconKind {
-    case run, ok, fail, warn, err, queue, bell, plus, pin, link, search, chevron, close, folder, person, personFill, slash, check, gear
+    case run, ok, fail, warn, err, queue, bell, bellSolid, plus, pin, link, search, chevron, close, folder, person, personFill, slash, check, gear
 }
 
 struct JKIcon: View {
@@ -127,6 +127,21 @@ struct JKIcon: View {
             var clapper = Path()
             clapper.addArc(center: CGPoint(x: 8, y: 12.6), radius: 1.4, startAngle: .degrees(0), endAngle: .degrees(180), clockwise: false)
             stroke(clapper, in: &ctx, 1.3)
+
+        case .bellSolid:
+            // A filled bell silhouette — the app's stable menu-bar identity (rendered as a
+            // template image there, so the menu bar tints it for light/dark).
+            ctx.fill(Path(ellipseIn: CGRect(x: 7.0, y: 1.0, width: 2.0, height: 2.0)), with: .color(color))
+            var bell = Path()
+            bell.move(to: CGPoint(x: 8, y: 2.6))
+            bell.addQuadCurve(to: CGPoint(x: 11.2, y: 6.8), control: CGPoint(x: 11.1, y: 3.0))
+            bell.addQuadCurve(to: CGPoint(x: 12.6, y: 11.6), control: CGPoint(x: 11.5, y: 9.4))
+            bell.addLine(to: CGPoint(x: 3.4, y: 11.6))
+            bell.addQuadCurve(to: CGPoint(x: 4.8, y: 6.8), control: CGPoint(x: 4.5, y: 9.4))
+            bell.addQuadCurve(to: CGPoint(x: 8, y: 2.6), control: CGPoint(x: 4.9, y: 3.0))
+            bell.closeSubpath()
+            ctx.fill(bell, with: .color(color))
+            ctx.fill(Path(ellipseIn: CGRect(x: 6.85, y: 12.1, width: 2.3, height: 2.3)), with: .color(color))
 
         case .plus:
             stroke(Path(ellipseIn: CGRect(x: 1, y: 1, width: 14, height: 14)), in: &ctx, 1.3)
