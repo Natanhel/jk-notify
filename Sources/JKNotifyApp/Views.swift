@@ -176,7 +176,9 @@ struct PanelView: View {
     private let filterBannerHeight: CGFloat = 22
     private let emptyHeight: CGFloat = 150
     private let filteredEmptyHeight: CGFloat = 124
+    private let cascadeHeight: CGFloat = 58     // the minimized worst-state strip
     @State private var measuredRowsHeight: CGFloat = 0
+    @State private var minimized = false
 
     var body: some View {
         ZStack {
@@ -184,6 +186,9 @@ struct PanelView: View {
             VStack(spacing: 0) {
                 titleBar
                 Rectangle().fill(Theme.hair).frame(height: 1)
+                if minimized {
+                    minimizedStrip
+                } else {
                 if let error = model.globalError { banner(error) }
                 if model.ranByMeOnly { filterBanner }
                 if model.rows.isEmpty {
@@ -206,6 +211,7 @@ struct PanelView: View {
                         })
                     }
                 }
+                }
             }
         }
         .ignoresSafeArea()
@@ -216,6 +222,7 @@ struct PanelView: View {
         .onChange(of: model.ranByMeOnly) { _, _ in applyHeight() }
         .onChange(of: model.globalError) { _, _ in applyHeight() }
         .onChange(of: model.rows.count) { _, _ in applyHeight() }
+        .onChange(of: minimized) { _, _ in applyHeight() }
         .sheet(isPresented: $model.showAddSheet) { AddWatchView().environmentObject(model) }
         .sheet(isPresented: $model.showSettings) { SettingsView().environmentObject(model) }
         .onAppear {
@@ -223,11 +230,17 @@ struct PanelView: View {
             if env["JKNOTIFY_OPEN_ADD"] == "1" { model.showAddSheet = true }
             if env["JKNOTIFY_OPEN_SETTINGS"] == "1" { model.showSettings = true }
             if env["JKNOTIFY_FILTER"] == "1" { model.ranByMeOnly = true }
+            if env["JKNOTIFY_MINIMIZED"] == "1" { minimized = true }
         }
     }
 
     /// Recompute the window height for the current content state.
     private func applyHeight() {
+        // Minimized: the panel is just the title bar + the compact worst-state strip.
+        if minimized {
+            model.panel?.updateContentHeight(titleBarHeight + cascadeHeight)
+            return
+        }
         let content: CGFloat
         if model.rows.isEmpty { content = emptyHeight }
         else if model.displayedRows.isEmpty { content = filteredEmptyHeight }
@@ -270,6 +283,58 @@ struct PanelView: View {
         .frame(maxWidth: .infinity).frame(height: filteredEmptyHeight)
     }
 
+    /// The minimized view: the design's "menu-bar · worst-state cascade" as a live status
+    /// strip — four tiles (idle/passed · running · failed · can't-reach) with current counts.
+    private var minimizedStrip: some View {
+        let aggregate = model.aggregate
+        return HStack(spacing: 0) {
+            mbTile(.check, active: aggregate.succeeded > 0, activeColor: Theme.success,
+                   caption: aggregate.total == 0 ? "idle" : "\(aggregate.succeeded) passed")
+            mbDivider
+            mbTile(.run, active: aggregate.running > 0, activeColor: Theme.running,
+                   caption: "\(aggregate.running) running", spinning: aggregate.running > 0)
+            mbDivider
+            mbTile(.fail, active: aggregate.failed > 0, activeColor: Theme.fail,
+                   caption: "\(aggregate.failed) failed", badge: aggregate.failed)
+            mbDivider
+            mbTile(.err, active: aggregate.errored > 0, activeColor: Theme.error,
+                   caption: aggregate.errored > 0 ? "\(aggregate.errored) unreachable" : "can't reach")
+        }
+        .frame(height: cascadeHeight)
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(.easeInOut(duration: 0.15)) { minimized = false } }
+        .help("Click to show the full list")
+    }
+
+    private var mbDivider: some View {
+        Rectangle().fill(Theme.hair2).frame(width: 1, height: 32)
+    }
+
+    private func mbTile(_ kind: JKIconKind, active: Bool, activeColor: Color,
+                        caption: String, spinning: Bool = false, badge: Int = 0) -> some View {
+        VStack(spacing: 6) {
+            ZStack(alignment: .topTrailing) {
+                JKIcon(kind: kind, size: 18, color: active ? activeColor : Theme.text3,
+                       spinning: spinning && active)
+                    .frame(width: 18, height: 18)
+                if badge > 0 {
+                    Text("\(badge)")
+                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(.white)
+                        .frame(minWidth: 13, minHeight: 13)
+                        .background(Theme.fail, in: Capsule())
+                        .offset(x: 7, y: -5)
+                }
+            }
+            Text(caption)
+                .font(.system(size: 9.5, design: .monospaced))
+                .foregroundStyle(active ? Theme.text2 : Theme.text3)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 9)
+    }
+
     private var titleBar: some View {
         HStack(spacing: 9) {
             JKIcon(kind: .bell, size: 14, color: Theme.signal)
@@ -279,12 +344,26 @@ struct PanelView: View {
                 .help("Show only jobs you ran")
             titleButton(.plus, on: false) { model.showAddSheet = true }
                 .help("Add a job")
+            minimizeButton
             titleButton(.pin, on: model.alwaysOn) { model.alwaysOn.toggle() }
                 .help("Always on top")
         }
         .padding(.horizontal, 12)
         .frame(height: 30)
         .background(Color.white.opacity(0.02))
+    }
+
+    /// Collapses the panel to the compact worst-state strip (and back). A disclosure
+    /// chevron: points up to minimize, down to expand.
+    private var minimizeButton: some View {
+        Button { withAnimation(.easeInOut(duration: 0.15)) { minimized.toggle() } } label: {
+            JKIcon(kind: .chevron, size: 14, color: minimized ? Theme.signal : Theme.text2)
+                .rotationEffect(.degrees(minimized ? 90 : -90))
+                .frame(width: 20, height: 20)
+                .background(minimized ? Theme.signalDim : Color.clear, in: RoundedRectangle(cornerRadius: 5))
+        }
+        .buttonStyle(.plain).pointerCursor()
+        .help(minimized ? "Show the full list" : "Minimize to status strip")
     }
 
     private func titleButton(_ kind: JKIconKind, on: Bool, _ action: @escaping () -> Void) -> some View {
