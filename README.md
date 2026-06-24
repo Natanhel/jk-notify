@@ -4,7 +4,7 @@ A compact macOS **menu-bar app that watches Jenkins jobs and *tings* the moment 
 
 A quiet instrument panel: silent and out of the way until a build finishes, then it tells you — by shape and sound — whether you can relax or need to look.
 
-### ⬇ [Download the latest build (jk-notify.dmg)](https://git.taboolasyndication.com/projects/SREDEV/repos/jk-notifier/raw/dist/jk-notify.dmg?at=refs/heads/main)
+### ⬇ [Download the latest build (jk-notify.dmg)](dist/jk-notify.dmg)
 
 A prebuilt, drag-to-Applications disk image lives in the repo at [`dist/jk-notify.dmg`](dist/jk-notify.dmg). It's unsigned, so on first launch **right-click → Open** (see [Install](#install)).
 
