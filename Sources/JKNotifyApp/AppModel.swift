@@ -64,6 +64,11 @@ final class AppModel: ObservableObject {
     }
     private let settingsStore = SettingsStore()
 
+    // Launch-at-login state mirrors the real OS registration (SMAppService), not a stored
+    // preference — the switch must never show an optimistic "on" the system didn't grant.
+    @Published private(set) var launchAtLoginEnabled = LoginItem.isEnabled
+    @Published private(set) var launchAtLoginNeedsApproval = LoginItem.needsApproval
+
     // Add-a-job live search
     @Published private(set) var searchResults: [JobRef] = []
     @Published private(set) var searchBusy = false
@@ -173,6 +178,21 @@ final class AppModel: ObservableObject {
     /// Play a one-off preview of a system sound (used when picking the Ting sound).
     func previewSound(_ name: String) {
         NSSound(named: NSSound.Name(name))?.play()
+    }
+
+    /// Toggle "Open at login". After the attempt we re-read the real system status, so the
+    /// UI switch reflects what actually happened (e.g. snapping back to off, or surfacing
+    /// the "needs approval" hint) rather than an optimistic value.
+    func setLaunchAtLogin(_ enabled: Bool) {
+        LoginItem.setEnabled(enabled)
+        refreshLoginItemStatus()
+    }
+
+    /// Re-sync the published login-item state from the OS. The user can change it in System
+    /// Settings behind our back, so this is called when the Settings sheet appears.
+    func refreshLoginItemStatus() {
+        launchAtLoginEnabled = LoginItem.isEnabled
+        launchAtLoginNeedsApproval = LoginItem.needsApproval
     }
 
     /// The system sounds offered in Settings.

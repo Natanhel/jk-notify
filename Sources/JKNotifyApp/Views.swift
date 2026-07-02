@@ -946,7 +946,18 @@ struct SettingsView: View {
                     }
                     .onChange(of: model.settings.soundName) { _, name in model.previewSound(name) }
                     toggle("Only notify on failures", $model.settings.notifyOnlyFailures)
+
+                    Divider().overlay(Theme.hair)
                     toggle("Float above other windows at launch", $model.settings.alwaysOnByDefault)
+                    toggle("Open at login", Binding(
+                        get: { model.launchAtLoginEnabled },
+                        set: { model.setLaunchAtLogin($0) }
+                    ))
+                    if model.launchAtLoginNeedsApproval {
+                        Text("Approve jk-notify in System Settings › Login Items.")
+                            .font(.jkMonoSmall).foregroundStyle(Theme.text3)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     HStack {
                         Spacer()
@@ -964,6 +975,7 @@ struct SettingsView: View {
         .frame(width: 330)
         .ignoresSafeArea()
         .preferredColorScheme(.dark)
+        .onAppear { model.refreshLoginItemStatus() }
     }
 
     private func settingRow<Content: View>(_ label: String, @ViewBuilder _ content: () -> Content) -> some View {
